@@ -2200,11 +2200,11 @@ pub struct AutoRouterConfig {
 }
 
 fn default_update_check_for_updates() -> bool {
-    true
+    false
 }
 
 /// Startup update-check configuration (`[update]` table in config.toml).
-#[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, Deserialize, PartialEq, Eq)]
 pub struct UpdateConfig {
     /// When false, skip the TUI startup background update check entirely.
     #[serde(default = "default_update_check_for_updates")]
@@ -2212,15 +2212,6 @@ pub struct UpdateConfig {
     /// Optional GitHub-compatible latest-release JSON endpoint.
     #[serde(default)]
     pub update_uri: Option<String>,
-}
-
-impl Default for UpdateConfig {
-    fn default() -> Self {
-        Self {
-            check_for_updates: true,
-            update_uri: None,
-        }
-    }
 }
 
 impl UpdateConfig {
@@ -6487,30 +6478,28 @@ pub fn ensure_config_file_exists(path: Option<PathBuf>) -> Result<Option<PathBuf
     }
 
     ensure_parent_dir(&config_path)?;
-    let content = format!(
-        r#"# codewhale Configuration
-# Get your API key from https://platform.deepseek.com
-# Save it with: codewhale auth set --provider deepseek
-
-# Base URL (default: https://api.deepseek.com/beta)
-# Set https://api.deepseek.com to opt out of beta features.
-# base_url = "https://api.deepseek.com/beta"
-
-# Default model
-default_text_model = "{DEFAULT_TEXT_MODEL}"
+    let content = r#"# codewhale Configuration — private local-runtime defaults
+provider = "vllm"
+telemetry = false
 
 # Thinking mode (DeepSeek V4 reasoning effort):
 # "auto" | "off" | "low" | "medium" | "high" | "max"
 # Shift+Tab in the TUI cycles between off / high / max.
 reasoning_effort = "auto"
 
-# Startup update check
+[providers.vllm]
+base_url = "http://127.0.0.1:8080/v1"
+model = "dsv4-flash"
+auth_mode = "none"
+context_window = 524288
+reasoning_stream_style = "separate_field"
+
+# No unsolicited startup update request. Set true only when explicitly wanted.
 [update]
-check_for_updates = true
+check_for_updates = false
 # update_uri = "https://internal.mirror.example/codewhale/releases/latest"
-"#
-    );
-    write_config_file_secure(&config_path, &content)
+"#;
+    write_config_file_secure(&config_path, content)
         .with_context(|| format!("Failed to write config to {}", config_path.display()))?;
     Ok(Some(config_path))
 }

@@ -62,7 +62,7 @@ Key components:
 | Component | File | Role |
 |---|---|---|
 | `ProviderLake` | `crates/tui/src/provider_lake.rs` | Single facade; merges live-over-bundled keyed on `(provider, wire_model_id)`; legacy fallback at `:138-142` |
-| Models.dev live fetch | `crates/tui/src/models_dev_live.rs` | Background refresh, 24 h TTL, 15 s timeout, atomic disk cache; env knobs `CODEWHALE_MODELS_DEV_URL` / `_PATH` / `CODEWHALE_DISABLE_MODELS_DEV_FETCH` |
+| Models.dev live fetch | `crates/tui/src/models_dev_live.rs` | Explicit `/model refresh`, 24 h TTL, 15 s timeout, atomic disk cache; env knobs `CODEWHALE_MODELS_DEV_URL` / `_PATH` / `CODEWHALE_DISABLE_MODELS_DEV_FETCH` |
 | Catalog compiler + provenance | `crates/config/src/catalog.rs` | `CatalogSource::{Bundled, Live, UserOverride}`; normalizes Models.dev ids (`moonshotai`→`moonshot`, `togetherai`→`together`, `zhipuai`→`zai`) |
 | Models.dev schema | `crates/config/src/models_dev.rs` | Network-free deserialization of `{models, providers}` |
 | Static fact tables | `crates/tui/src/models.rs` | `context_window_for_model` / `max_output_tokens_for_model` / `model_supports_reasoning`; catalog checked first, then explicit `_Nk` suffix hint, then vendor heuristics |
@@ -106,7 +106,7 @@ AM = Anthropic Messages.
 | `arcee` | Arcee AI | `https://api.arcee.ai/api/v1` | `trinity-large-thinking` | `ARCEE_API_KEY` | CC |
 | `moonshot` | Moonshot/Kimi | `https://api.moonshot.ai/v1` (Kimi-for-coding: `https://api.kimi.com/coding/v1`) | `kimi-k2.7-code` | `MOONSHOT_API_KEY`, `KIMI_API_KEY`, or Kimi OAuth | CC |
 | `sglang` | SGLang (self-hosted) | `http://localhost:30000/v1` | `deepseek-ai/DeepSeek-V4-Pro` | `SGLANG_API_KEY` | CC |
-| `vllm` | vLLM (self-hosted) | `http://localhost:8000/v1` | `deepseek-ai/DeepSeek-V4-Pro` | `VLLM_API_KEY` | CC |
+| `vllm` | vLLM (self-hosted) | `http://127.0.0.1:8080/v1` | `dsv4-flash` | optional `VLLM_API_KEY` | CC |
 | `ollama` | Ollama (local) | `http://localhost:11434/v1` | `deepseek-v4-flash` | `OLLAMA_API_KEY` | CC |
 | `huggingface` | Hugging Face | `https://router.huggingface.co/v1` | `deepseek-ai/DeepSeek-V4-Pro` | `HUGGINGFACE_API_KEY`, `HF_TOKEN` | CC |
 | `together` | Together AI | `https://api.together.xyz/v1` | `deepseek-ai/DeepSeek-V4-Pro` | `TOGETHER_API_KEY` | CC |

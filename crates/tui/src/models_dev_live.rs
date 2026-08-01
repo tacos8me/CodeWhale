@@ -1,9 +1,9 @@
-//! Live Models.dev catalog fetch + secret-free disk cache (#4187).
+//! Explicit Models.dev catalog fetch + secret-free disk cache (#4187).
 //!
-//! OpenCode-style producer that:
+//! Producer that:
 //! - reads a stale/fresh disk cache on startup (never blocks model selection),
-//! - fetches `https://models.dev/catalog.json` in the background with a bounded
-//!   timeout and explicit user-agent (no credentials),
+//! - fetches `https://models.dev/catalog.json` only after an explicit
+//!   `/model refresh`, with a bounded timeout and explicit user-agent (no credentials),
 //! - writes the cache atomically via temp file + rename,
 //! - compiles parsed rows into `CatalogOffering`s and publishes them into
 //!   [`crate::provider_lake`],
@@ -256,31 +256,6 @@ pub async fn refresh(force_network: bool) -> Result<usize, ModelsDevRefreshError
         );
     }
     Ok(count)
-}
-
-/// Best-effort background refresh: never panics, never blocks callers.
-pub fn spawn_background_refresh() {
-    if env_truthy(ENV_DISABLE_FETCH) && std::env::var(ENV_MODELS_DEV_PATH).is_err() {
-        return;
-    }
-    tokio::spawn(async {
-        match refresh(false).await {
-            Ok(count) => {
-                tracing::debug!(
-                    target: "models_dev_live",
-                    offering_count = count,
-                    "Models.dev live catalog refreshed"
-                );
-            }
-            Err(err) => {
-                tracing::debug!(
-                    target: "models_dev_live",
-                    error = %err,
-                    "Models.dev live catalog refresh skipped"
-                );
-            }
-        }
-    });
 }
 
 async fn refresh_from_path(path: &Path) -> Result<usize, ModelsDevRefreshError> {

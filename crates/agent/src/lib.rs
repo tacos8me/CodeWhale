@@ -675,6 +675,13 @@ impl Default for ModelRegistry {
                 supports_reasoning: true,
             },
             ModelInfo {
+                id: "dsv4-flash".to_string(),
+                provider: ProviderKind::Vllm,
+                aliases: vec!["dsv4".to_string(), "dsv4-0731".to_string()],
+                supports_tools: true,
+                supports_reasoning: true,
+            },
+            ModelInfo {
                 id: "deepseek-ai/DeepSeek-V4-Pro".to_string(),
                 provider: ProviderKind::Vllm,
                 aliases: vec![
@@ -2173,12 +2180,12 @@ mod tests {
     }
 
     #[test]
-    fn vllm_default_uses_canonical_model_id() {
+    fn vllm_default_uses_local_dsv4_flash_id() {
         let registry = ModelRegistry::default();
         let resolved = registry.resolve(None, Some(ProviderKind::Vllm));
 
         assert_eq!(resolved.resolved.provider, ProviderKind::Vllm);
-        assert_eq!(resolved.resolved.id, "deepseek-ai/DeepSeek-V4-Pro");
+        assert_eq!(resolved.resolved.id, "dsv4-flash");
     }
 
     #[test]
@@ -2208,6 +2215,16 @@ mod tests {
 
         assert_eq!(resolved.resolved.provider, ProviderKind::Vllm);
         assert_eq!(resolved.resolved.id, "deepseek-ai/DeepSeek-V4-Flash");
+    }
+
+    #[test]
+    fn local_dsv4_alias_resolves_exact_llama_swap_model() {
+        let registry = ModelRegistry::default();
+        let resolved = registry.resolve(Some("dsv4-0731"), Some(ProviderKind::Vllm));
+
+        assert_eq!(resolved.resolved.provider, ProviderKind::Vllm);
+        assert_eq!(resolved.resolved.id, "dsv4-flash");
+        assert!(!resolved.used_fallback);
     }
 
     #[test]

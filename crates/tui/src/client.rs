@@ -2103,60 +2103,6 @@ impl DeepSeekClient {
         }
     }
 
-    /// Best-effort background refresh of the active provider's own `/v1/models`
-    /// catalog, merging results into the provider lake (#3385).
-    ///
-    /// Unlike `models_dev_live::spawn_background_refresh` (which fetches the
-    /// cross-provider Models.dev catalog), this calls the provider's own
-    /// `/v1/models` endpoint and merges the results into the existing live
-    /// snapshot via `provider_lake::merge_live_offerings`, preserving rows
-    /// from other sources.
-    ///
-    /// Currently activated for providers whose model list is not covered by the
-    /// Models.dev catalog (e.g. TelecomJS TokenHub). The refresh is non-fatal:
-    /// on failure, existing/bundled rows remain available.
-    pub fn spawn_active_provider_catalog_refresh(config: &Config) {
-        let provider = config.api_provider();
-        // Only refresh for providers that serve their own model list and are
-        // not already covered by the Models.dev catalog.
-        if !matches!(provider, ApiProvider::Telecomjs) {
-            return;
-        }
-
-        let client = match DeepSeekClient::new(config) {
-            Ok(client) => client,
-            Err(err) => {
-                tracing::debug!(
-                    target: "provider_catalog",
-                    error = %err,
-                    "skipping provider catalog refresh: client creation failed"
-                );
-                return;
-            }
-        };
-
-        tokio::spawn(async move {
-            match client.fetch_catalog_delta().await {
-                Ok(delta) => {
-                    let count = delta.offerings.len();
-                    crate::provider_lake::merge_live_offerings(delta.offerings);
-                    tracing::debug!(
-                        target: "provider_catalog",
-                        offering_count = count,
-                        "provider catalog refresh merged {count} offerings into provider lake"
-                    );
-                }
-                Err(err) => {
-                    tracing::debug!(
-                        target: "provider_catalog",
-                        error = ?err,
-                        "provider catalog refresh failed; keeping existing rows"
-                    );
-                }
-            }
-        });
-    }
-
     /// Generate speech with Xiaomi MiMo TTS models.
     ///
     /// The spoken text is placed in an `assistant` message because Xiaomi

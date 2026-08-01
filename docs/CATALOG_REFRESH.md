@@ -14,7 +14,7 @@ Related docs: [`MODEL_PROVIDER_AUDIT.md`](./MODEL_PROVIDER_AUDIT.md),
 | Question | Answer |
 |---|---|
 | Do users need a special model just to refresh models? | **No.** |
-| Does CodeWhale auto-update the public model catalog? | **Yes, at runtime**, from [Models.dev](https://models.dev/catalog.json), ~24 h TTL. |
+| Does CodeWhale auto-update the public model catalog? | **No.** Startup loads only the local cache; `/model refresh` explicitly fetches [Models.dev](https://models.dev/catalog.json). |
 | Is the offline bundled seed auto-committed in CI? | **Not yet.** Live cache covers running installs; the in-repo seed is still manual / PR-driven. |
 | Should an LLM rewrite catalog JSON? | **No.** Ingest is deterministic public JSON. An LLM can *review* a PR, not own the source of truth. |
 
@@ -47,7 +47,7 @@ Key code:
 
 | Piece | Path | Role |
 |---|---|---|
-| Live fetch + cache | `crates/tui/src/models_dev_live.rs` | Background refresh, TTL, atomic write, freshness status |
+| Live fetch + cache | `crates/tui/src/models_dev_live.rs` | Explicit refresh, TTL, atomic write, freshness status |
 | Schema / parse | `crates/config/src/models_dev.rs` | Network-free Models.dev JSON shape |
 | Compile + provenance | `crates/config/src/catalog.rs` | Bundled / Live / UserOverride; id normalization |
 | Provider lake merge | `crates/tui/src/provider_lake.rs` | Live-over-bundled by `(provider, wire_model_id)` |
@@ -57,18 +57,19 @@ Key code:
 
 ---
 
-## What already auto-updates (runtime)
+## What happens at runtime
 
-When the TUI/runtime starts (and is not disabled):
+When the TUI/runtime starts:
 
 1. Seed pickers from the **on-disk cache** if present (even if stale).
-2. If the cache is missing or older than **24 hours**, **background-fetch**
-   Models.dev (15 s timeout, explicit CodeWhale user-agent, **no credentials**).
-3. On success: atomic write to
-   `~/.codewhale/catalog/models-dev-catalog.json` and publish rows into
-   ProviderLake as `CatalogSource::Live`.
-4. On failure: keep prior cache or fall back to the **bundled** seed. Model
-   selection never hard-fails because Models.dev is down.
+2. Make **no** Models.dev network request. The bundled seed remains available
+   when there is no cache.
+
+When the user runs `/model refresh`, Codewhale fetches Models.dev with a 15 s
+timeout, an explicit CodeWhale user-agent, and **no credentials**. On success it
+atomically writes `~/.codewhale/catalog/models-dev-catalog.json` and publishes
+rows into ProviderLake as `CatalogSource::Live`. On failure it keeps the prior
+cache or falls back to the **bundled** seed, so model selection does not fail.
 
 ### Manual force refresh
 

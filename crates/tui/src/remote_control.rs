@@ -24,6 +24,7 @@ use crate::{
 };
 
 const PRODUCTION_CONTROL_PLANE: &str = "https://api.codewhale.net/";
+const REMOTE_CONTROL_DISABLED_IN_PRIVATE_BUILD: bool = true;
 const ENROLLMENT_SECRET_SLOT: &str = "cwc-remote-control-enrollment-v1";
 const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(25);
 const SYNC_INTERVAL: Duration = Duration::from_millis(1_200);
@@ -31,12 +32,6 @@ const MAX_RESPONSE_BYTES: usize = 1024 * 1024;
 const MAX_RUNS: usize = 64;
 const MAX_COMMANDS: usize = 128;
 const CAPABILITIES: &[&str] = &["evidence-ledger", "fim", "git", "shell"];
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum RemoteControlAction {
-    Start,
-    Stop,
-}
 
 #[derive(Debug, Clone)]
 pub struct RemoteStart {
@@ -214,6 +209,9 @@ impl RemoteControlController {
                 "The previous remote lease may still be active; wait for ownership to return before reconnecting."
                     .to_string(),
             );
+        }
+        if REMOTE_CONTROL_DISABLED_IN_PRIVATE_BUILD {
+            return Err("Remote control is disabled in this private local-only build.".to_string());
         }
         if !valid_runtime_version(&start.runtime_version)
             || !valid_runtime_commit(&start.runtime_commit)
@@ -1512,6 +1510,24 @@ mod tests {
         Mock, MockServer, ResponseTemplate,
         matchers::{body_json, method, path, query_param},
     };
+
+    #[test]
+    fn private_build_disables_remote_control_before_spawning_a_worker() {
+        let mut controller = RemoteControlController::default();
+        let error = controller
+            .start(RemoteStart {
+                workspace_label: "fixture".to_string(),
+                target_ref: "target_fixture".to_string(),
+                session_id: "session_fixture".to_string(),
+                runtime_version: "0.9.3".to_string(),
+                runtime_commit: "a".repeat(40),
+            })
+            .expect_err("private build must reject remote control");
+
+        assert!(error.contains("disabled in this private local-only build"));
+        assert_eq!(controller.status, Status::Off);
+        assert!(controller.worker.is_none());
+    }
 
     #[test]
     fn target_identity_is_stable_without_exposing_the_path() {

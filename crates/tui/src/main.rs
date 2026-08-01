@@ -3964,22 +3964,20 @@ async fn run_doctor(
         println!(
             "    Doctor never refreshes or rewrites credentials; exercise the route with a normal request."
         );
+    } else if endpoint_is_local {
+        println!(
+            "  {} Live connectivity not checked for this local endpoint",
+            "·".dimmed()
+        );
+        println!(
+            "    Run `codewhale doctor --probe-local` to opt in; the request may start a local service."
+        );
     } else {
-        if endpoint_is_local {
-            println!(
-                "  {} Live connectivity not checked for this local endpoint",
-                "·".dimmed()
-            );
-            println!(
-                "    Run `codewhale doctor --probe-local` to opt in; the request may start a local service."
-            );
-        } else {
-            println!(
-                "  {} Live hosted connectivity not checked (offline default)",
-                "·".dimmed()
-            );
-            println!("    Run `codewhale doctor --probe-api` to opt in.");
-        }
+        println!(
+            "  {} Live hosted connectivity not checked (offline default)",
+            "·".dimmed()
+        );
+        println!("    Run `codewhale doctor --probe-api` to opt in.");
     }
 
     // MCP configuration
@@ -9066,15 +9064,9 @@ async fn run_interactive_with_notice(
     startup_trace::mark("interactive_config");
 
     // Seed ProviderLake from the secret-free Models.dev disk cache before any
-    // picker/inventory read, then kick a best-effort background refresh (#4187).
-    // Failures are quiet: bundled catalog rows always remain available.
+    // picker/inventory read. Network refresh is deliberately user-triggered
+    // through `/model refresh`; startup itself never contacts Models.dev.
     crate::models_dev_live::maybe_load_persisted_cache();
-    crate::models_dev_live::spawn_background_refresh();
-    // Best-effort per-provider catalog refresh: fetches the active provider's
-    // own /v1/models endpoint and merges live rows into the provider lake
-    // alongside the Models.dev snapshot. Currently active for TelecomJS, whose
-    // model list is not covered by the Models.dev catalog.
-    crate::client::DeepSeekClient::spawn_active_provider_catalog_refresh(config);
 
     // Boot janitors — snapshot prune (7-day default), spillover prune
     // (#422), and managed-session cleanup (v0.8.44) — are best-effort disk

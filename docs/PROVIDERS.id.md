@@ -40,5 +40,6 @@ Gunakan salah satu cara berikut untuk memilih penyedia:
 
 4. **Runtime Lokal (`vllm`, `ollama`, `sglang`)**:
    - Ollama bawaan: `http://127.0.0.1:11434/v1`
-   - vLLM / SGLang bawaan: `http://127.0.0.1:8000/v1`
+   - vLLM bawaan fork privat: `http://127.0.0.1:8080/v1`
+   - SGLang bawaan: `http://localhost:30000/v1`
    - Tidak memerlukan API key untuk eksekusi lokal.

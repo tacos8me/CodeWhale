@@ -19,8 +19,6 @@ use std::sync::OnceLock;
 
 pub use traits::CommandInfo;
 
-// Long-standing public paths that predate the group layout.
-pub use groups::project::share;
 #[cfg(test)]
 pub(crate) use groups::session::rename_with_manager as rename_session_with_manager;
 
@@ -463,7 +461,7 @@ mod tests {
     }
 
     #[test]
-    fn command_registry_contains_config_and_links_but_not_set_or_deepseek() {
+    fn command_registry_omits_cloud_export_and_remote_control_surfaces() {
         assert!(command_infos().iter().any(|cmd| cmd.name == "config"));
         let sidebar = command_infos()
             .into_iter()
@@ -486,6 +484,9 @@ mod tests {
         assert!(command_infos().iter().any(|cmd| cmd.name == "memory"));
         assert!(!command_infos().iter().any(|cmd| cmd.name == "set"));
         assert!(!command_infos().iter().any(|cmd| cmd.name == "deepseek"));
+        assert!(!command_infos().iter().any(|cmd| cmd.name == "share"));
+        assert!(!command_infos().iter().any(|cmd| cmd.name == "rc"));
+        assert!(get_command_info("remote-control").is_none());
     }
 
     #[test]

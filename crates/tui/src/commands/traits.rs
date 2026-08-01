@@ -46,7 +46,6 @@ pub(crate) const ADVANCED_DISCOVERY_COMMANDS: &[&str] = &[
     "rename",
     "rlm",
     "settings",
-    "share",
     "sidebar",
     "status",
     "system",

@@ -715,11 +715,11 @@ fn profile_without_hotbar_keeps_base_hotbar() {
 }
 
 #[test]
-fn update_config_defaults_to_enabled_without_uri() {
+fn update_config_defaults_to_disabled_without_uri() {
     let config = Config::default();
     assert_eq!(config.update, None);
     assert_eq!(config.update_config(), UpdateConfig::default());
-    assert!(config.update_config().check_for_updates);
+    assert!(!config.update_config().check_for_updates);
     assert_eq!(config.update_config().update_uri(), None);
 }
 
@@ -2603,8 +2603,15 @@ fn ensure_config_file_exists_creates_first_run_template() -> Result<()> {
     let content = fs::read_to_string(&created)?;
 
     assert_eq!(created, temp_root.join(".deepseek").join("config.toml"));
-    assert!(content.contains("default_text_model = \"deepseek-v4-pro\""));
+    assert!(content.contains("provider = \"vllm\""));
+    assert!(content.contains("telemetry = false"));
+    assert!(content.contains("base_url = \"http://127.0.0.1:8080/v1\""));
+    assert!(content.contains("model = \"dsv4-flash\""));
+    assert!(content.contains("auth_mode = \"none\""));
+    assert!(content.contains("context_window = 524288"));
+    assert!(content.contains("reasoning_stream_style = \"separate_field\""));
     assert!(content.contains("reasoning_effort = \"auto\""));
+    assert!(content.contains("check_for_updates = false"));
     assert!(!content.contains("api_key ="));
     assert!(ensure_config_file_exists(None)?.is_none());
     Ok(())

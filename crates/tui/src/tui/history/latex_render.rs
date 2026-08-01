@@ -233,10 +233,8 @@ where
             current.push(ch);
         }
     }
-    // Last row
-    if !current.is_empty() || true {
-        row_fn(parse_row_cells(&current));
-    }
+    // Always emit the last row, including an intentionally empty one.
+    row_fn(parse_row_cells(&current));
 }
 
 /// Split a single row into cells by `&`.

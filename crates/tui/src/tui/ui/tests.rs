@@ -10476,7 +10476,7 @@ fn startup_version_check_source_respects_update_config() {
 
     assert_eq!(
         startup_version_check_source(&UpdateConfig::default()),
-        StartupVersionCheckSource::ReleaseResolver
+        StartupVersionCheckSource::Disabled
     );
 }
 

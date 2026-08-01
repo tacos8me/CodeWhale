@@ -11238,11 +11238,6 @@ async fn switch_provider(
     let _ = engine_handle.send(Op::Shutdown).await;
     let engine_config = build_engine_config(app, config);
     *engine_handle = spawn_tui_engine(engine_config, config);
-    // A successful in-session switch must refresh the same key-scoped live
-    // catalog as startup. TelecomJS is currently the only provider using this
-    // seam; failures preserve the existing/static rows.
-    crate::client::DeepSeekClient::spawn_active_provider_catalog_refresh(config);
-
     if !app.api_messages.is_empty() {
         let _ = engine_handle
             .send(Op::SyncSession {
@@ -12419,25 +12414,6 @@ async fn apply_command_result(
                     content: format_task_list(&tasks),
                 });
             }
-            AppAction::RemoteControl(action) => match action {
-                crate::remote_control::RemoteControlAction::Start => {
-                    start_remote_control_session(app);
-                }
-                crate::remote_control::RemoteControlAction::Stop => {
-                    app.remote_control.stop();
-                    let status = app.remote_control.status_line();
-                    if app.remote_control.blocks_local_input() {
-                        app.sticky_status = Some(StatusToast::new(
-                            status.clone(),
-                            StatusToastLevel::Warning,
-                            None,
-                        ));
-                    } else {
-                        app.sticky_status = None;
-                    }
-                    app.status_message = Some(status);
-                }
-            },
             AppAction::TaskShow { id } => match task_manager.get_task(&id).await {
                 Ok(task) => open_task_pager(app, &task),
                 Err(err) => {
@@ -12534,27 +12510,6 @@ async fn apply_command_result(
                             Some(format!("Failed to switch to profile '{profile}': {err}"));
                     }
                 }
-            }
-            AppAction::ShareSession {
-                history_len: _,
-                model,
-                mode,
-            } => {
-                let status = if app.api_messages.is_empty() {
-                    "No session content to share.".to_string()
-                } else {
-                    let history_json = serde_json::to_string_pretty(&app.api_messages)
-                        .unwrap_or_else(|_| "[]".to_string());
-                    match crate::commands::share::perform_share(&history_json, &model, &mode).await
-                    {
-                        Ok(url) => format!("Session shared! URL: {url}"),
-                        Err(err) => format!("Share failed: {err}"),
-                    }
-                };
-                app.add_message(HistoryCell::System {
-                    content: status.clone(),
-                });
-                app.status_message = Some(status);
             }
         }
     }

@@ -830,7 +830,6 @@ pub enum AppAction {
     SaveSession(PathBuf),
     #[allow(dead_code)] // For explicit /load command
     LoadSession(PathBuf),
-    RemoteControl(crate::remote_control::RemoteControlAction),
     SyncSession {
         session_id: Option<String>,
         messages: Vec<Message>,
@@ -1004,12 +1003,6 @@ pub enum AppAction {
     /// action; handled in the UI event loop where the live `Config` supplies
     /// provider credentials.
     VoiceCapture,
-    /// Export and share the current session as a web URL.
-    ShareSession {
-        history_len: usize,
-        model: String,
-        mode: String,
-    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
